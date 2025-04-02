@@ -1,5 +1,7 @@
 import { PageLayout, SharedLayout } from "./quartz/cfg"
 import * as Component from "./quartz/components"
+import { QuartzComponentProps } from "./quartz/components/types";
+import { SimpleSlug } from "./quartz/util/path";
 
 // components shared across all pages
 export const sharedPageComponents: SharedLayout = {
@@ -14,15 +16,22 @@ export const sharedPageComponents: SharedLayout = {
   }),
 }
 
+const notIndexPage = function(page: QuartzComponentProps) {
+  return page.fileData.slug !== "index";
+}
+
 // components for pages that display a single page (e.g. a single note)
 export const defaultContentPageLayout: PageLayout = {
   beforeBody: [
     Component.ConditionalRender({
       component: Component.Breadcrumbs(),
-      condition: (page) => page.fileData.slug !== "index",
+      condition: notIndexPage,
     }),
     Component.ArticleTitle(),
-    Component.ContentMeta(),
+    Component.ConditionalRender({
+      component: Component.ContentMeta(),
+      condition: notIndexPage,
+    }),
     Component.TagList(),
   ],
   left: [
@@ -37,10 +46,15 @@ export const defaultContentPageLayout: PageLayout = {
         { Component: Component.Darkmode() },
       ],
     }),
-    Component.Explorer(),
+    Component.RecentNotes({
+      title: "Recent posts",
+      limit: 6,
+      filter: (f) =>
+        f.slug!.startsWith("posts/") && f.slug! !== "posts/index" && !f.frontmatter?.noindex,
+      linkToMore: "posts/" as SimpleSlug,
+    })
   ],
   right: [
-    Component.Graph(),
     Component.DesktopOnly(Component.TableOfContents()),
     Component.Backlinks(),
   ],
